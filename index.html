@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Japan Market Strategy Kit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+        
+        h1, h2, h3, .serif-font {
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 640px) {
+            .chart-container { height: 300px; }
+        }
+        
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+
+        .nav-item {
+            position: relative;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: #b45309;
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+        .nav-item:hover::after { width: 100%; }
+        .nav-item.active::after { width: 100%; }
+        .nav-item.active {
+            color: #78350f;
+            font-weight: 600;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* RTL support improvements */
+        html[dir="rtl"] .nav-item { font-family: 'Tahoma', sans-serif; }
+    </style>
+    <!-- Chosen Palette: Stone & Amber (Warm Professional) -->
+    <!-- Application Structure: 
+         1. Multi-language support (CN/JP/EN/AR).
+         2. Strategy View: Now displays ALL 3 phases immediately (Grid Layout) with Case Studies.
+         3. Case Studies: Added specific brand examples focusing on "Advantage".
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-[#fcfaf8] text-stone-800 leading-relaxed selection:bg-amber-100 selection:text-amber-900 transition-all duration-300">
+
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md border-b border-stone-200/60 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl font-bold tracking-tight text-stone-900 serif-font">YOSHIKAWA <span class="text-amber-600">MARKET KIT</span></span>
+                </div>
+                
+                <!-- Desktop Nav -->
+                <div class="hidden md:flex items-center space-x-6 rtl:space-x-reverse">
+                    <button onclick="navigateTo('home')" class="nav-item active px-3 py-2 text-sm font-medium text-stone-600 hover:text-stone-900" data-key="nav_home">总览</button>
+                    <button onclick="navigateTo('strategy')" class="nav-item px-3 py-2 text-sm font-medium text-stone-600 hover:text-stone-900" data-key="nav_strategy">黄金三角策略</button>
+                    <button onclick="navigateTo('resources')" class="nav-item px-3 py-2 text-sm font-medium text-stone-600 hover:text-stone-900" data-key="nav_resources">核心资源矩阵</button>
+                    <button onclick="navigateTo('analysis')" class="nav-item px-3 py-2 text-sm font-medium text-stone-600 hover:text-stone-900" data-key="nav_analysis">品类分析</button>
+                    
+                    <!-- Language Switcher -->
+                    <select onchange="changeLanguage(this.value)" class="ml-4 bg-stone-100 border-none text-sm rounded-md px-2 py-1 text-stone-700 focus:ring-2 focus:ring-amber-500 cursor-pointer">
+                        <option value="zh">🇨🇳 中文</option>
+                        <option value="ja">🇯🇵 日本語</option>
+                        <option value="en">🇺🇸 English</option>
+                        <option value="ar">🇸🇦 العربية</option>
+                    </select>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden gap-4">
+                    <select onchange="changeLanguage(this.value)" class="bg-stone-100 border-none text-xs rounded-md px-1 py-1 text-stone-700">
+                        <option value="zh">CN</option>
+                        <option value="ja">JP</option>
+                        <option value="en">EN</option>
+                        <option value="ar">AR</option>
+                    </select>
+                    <button onclick="toggleMobileMenu()" class="text-stone-600 hover:text-stone-900 p-2">☰</button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-stone-50 border-b border-stone-200">
+            <button onclick="navigateTo('home'); toggleMobileMenu()" class="block w-full text-left rtl:text-right px-4 py-3 text-sm text-stone-700 hover:bg-stone-100" data-key="nav_home">总览</button>
+            <button onclick="navigateTo('strategy'); toggleMobileMenu()" class="block w-full text-left rtl:text-right px-4 py-3 text-sm text-stone-700 hover:bg-stone-100" data-key="nav_strategy">黄金三角策略</button>
+            <button onclick="navigateTo('resources'); toggleMobileMenu()" class="block w-full text-left rtl:text-right px-4 py-3 text-sm text-stone-700 hover:bg-stone-100" data-key="nav_resources">核心资源矩阵</button>
+            <button onclick="navigateTo('analysis'); toggleMobileMenu()" class="block w-full text-left rtl:text-right px-4 py-3 text-sm text-stone-700 hover:bg-stone-100" data-key="nav_analysis">品类分析</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-20">
+
+        <!-- SECTION: HERO -->
+        <section id="home" class="view-section fade-in space-y-12">
+            <div class="relative text-center space-y-6 max-w-5xl mx-auto py-16 px-4 rounded-3xl bg-gradient-to-b from-white to-stone-50 border border-stone-100 shadow-sm overflow-hidden">
+                <!-- Decorative bg element -->
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-amber-100/30 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+
+                <div class="inline-block px-4 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-xs font-medium text-stone-600 mb-4 tracking-wide">
+                    Principal: Makoto Yoshikawa & Team
+                </div>
+
+                <h1 class="text-5xl md:text-6xl font-bold text-stone-900 tracking-tight leading-tight" data-key="hero_title">
+                    日本市场<span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-amber-800">全链路营销</span>推广方案
+                </h1>
+                <p class="text-xl text-stone-600 max-w-2xl mx-auto leading-relaxed" data-key="hero_subtitle">
+                    从顶级媒体背书到核心商圈流量，再到线下渠道落地。<br>
+                    为中国科技产品打造“信任 + 流量 + 销量”的一站式解决方案。
+                </p>
+                <div class="flex justify-center gap-4 pt-8">
+                    <button onclick="navigateTo('strategy')" class="bg-stone-900 text-white px-10 py-4 rounded-xl font-medium hover:bg-stone-800 transition-all shadow-xl shadow-stone-900/20 transform hover:-translate-y-1" data-key="hero_cta">
+                        探索黄金三角模型
+                    </button>
+                </div>
+            </div>
+
+            <!-- EXPERTISE (Moved inside Home View) -->
+            <div class="max-w-5xl mx-auto">
+                <div class="bg-stone-900 rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-2xl">
+                    <!-- Background Effects -->
+                    <div class="absolute top-0 right-0 w-96 h-96 bg-amber-600 rounded-full mix-blend-overlay filter blur-3xl opacity-20"></div>
+                    <div class="absolute bottom-0 left-0 w-96 h-96 bg-blue-600 rounded-full mix-blend-overlay filter blur-3xl opacity-20"></div>
+
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                        <div class="space-y-8">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold mb-4">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                    EXCLUSIVE IP
+                                </div>
+                                <h2 class="text-3xl md:text-4xl font-bold mb-4 leading-tight">
+                                    吉川真人 (Makoto Yoshikawa)<br>
+                                    <span class="text-stone-400 text-2xl">日本科技市场的信任连接器</span>
+                                </h2>
+                                <p class="text-stone-300 leading-relaxed">
+                                    不只是流量，更是“决策影响力”。我的受众画像与一般的泛娱乐博主截然不同，高度集中在商业决策链条上。
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-6">
+                                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                                    <div class="text-3xl font-bold text-white mb-1">39k+</div>
+                                    <div class="text-xs text-stone-400 uppercase tracking-wider">X (Twitter) 粉丝</div>
+                                    <div class="text-[10px] text-amber-400 mt-1">科技圈核心意见领袖</div>
+                                </div>
+                                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                                    <div class="text-3xl font-bold text-white mb-1">5,000+</div>
+                                    <div class="text-xs text-stone-400 uppercase tracking-wider">Newsletter 订阅</div>
+                                    <div class="text-[10px] text-amber-400 mt-1">VC 与企业战略部</div>
+                                </div>
+                                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                                    <div class="text-3xl font-bold text-white mb-1">1M+</div>
+                                    <div class="text-xs text-stone-400 uppercase tracking-wider">月均总曝光</div>
+                                    <div class="text-[10px] text-amber-400 mt-1">多渠道全网统计</div>
+                                </div>
+                                <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                                    <div class="text-3xl font-bold text-white mb-1">40%</div>
+                                    <div class="text-xs text-stone-400 uppercase tracking-wider">邮件打开率</div>
+                                    <div class="text-[10px] text-amber-400 mt-1">行业平均值的 2 倍</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                            <h3 class="text-lg font-bold mb-6 flex items-center gap-2">
+                                <span class="text-xl">🎯</span> 高净值 B2B 受众画像
+                            </h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 text-right font-bold text-blue-400">40%</div>
+                                    <div class="flex-1">
+                                        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                                            <div class="h-full bg-blue-500 w-[40%]"></div>
+                                        </div>
+                                    </div>
+                                    <div class="text-sm text-stone-300 w-32">科技/制造业从业者</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 text-right font-bold text-sky-400">25%</div>
+                                    <div class="flex-1">
+                                        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                                            <div class="h-full bg-sky-500 w-[25%]"></div>
+                                        </div>
+                                    </div>
+                                    <div class="text-sm text-stone-300 w-32">企业高管/投资人</div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 text-right font-bold text-stone-400">15%</div>
+                                    <div class="flex-1">
+                                        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                                            <div class="h-full bg-stone-500 w-[15%]"></div>
+                                        </div>
+                                    </div>
+                                    <div class="text-sm text-stone-300 w-32">媒体/记者</div>
+                                </div>
+                            </div>
+                            <div class="mt-8 pt-6 border-t border-white/10">
+                                <p class="text-sm text-stone-400 italic">
+                                    "您的每一次曝光，都不是无效的娱乐流量，而是精准触达了潜在的合作伙伴、采购商和投资人。"
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="group bg-white p-8 rounded-2xl shadow-sm border border-stone-100 hover:shadow-xl hover:border-stone-200 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-2xl bg-stone-50 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform duration-300">📰</div>
+                    <h3 class="font-bold text-xl mb-3 text-stone-900" data-key="card1_title">权威媒体矩阵</h3>
+                    <p class="text-stone-500 text-sm leading-relaxed" data-key="card1_desc">ASCII + Robot Start 深度合作，覆盖综合科技与垂直硬核圈层。</p>
+                </div>
+                <div class="group bg-white p-8 rounded-2xl shadow-sm border border-stone-100 hover:shadow-xl hover:border-stone-200 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-2xl bg-stone-50 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform duration-300">📢</div>
+                    <h3 class="font-bold text-xl mb-3 text-stone-900" data-key="card2_title">声量引爆</h3>
+                    <p class="text-stone-500 text-sm leading-relaxed" data-key="card2_desc">新宿3D巨幕 + 核心商圈OOH，制造全网话题 (Yoshikawa Int.)。</p>
+                </div>
+                <div class="group bg-white p-8 rounded-2xl shadow-sm border border-stone-100 hover:shadow-xl hover:border-stone-200 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-2xl bg-stone-50 flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform duration-300">🛍️</div>
+                    <h3 class="font-bold text-xl mb-3 text-stone-900" data-key="card3_title">渠道收割</h3>
+                    <p class="text-stone-500 text-sm leading-relaxed" data-key="card3_desc">直通友都八喜 (量贩) + Tsutaya Electrics (生活方式)，双轨并进。</p>
+                </div>
+            </div>
+        </section>
+
+
+
+        <!-- SECTION: STRATEGY (UPDATED: Fully Visible Grid) -->
+        <section id="strategy" class="view-section hidden fade-in space-y-12">
+            <div class="max-w-4xl mx-auto text-center space-y-4">
+                <h2 class="text-4xl font-bold text-stone-900" data-key="strategy_title">整合营销策略：黄金三角模型</h2>
+                <p class="text-lg text-stone-600 max-w-2xl mx-auto" data-key="strategy_intro">
+                    单一的广告投放或发稿无法穿透封闭的日本市场。我们通过整合三大核心资源，构建了一套标准的“爆品打造路径”。
+                </p>
+            </div>
+
+            <!-- Strategy Grid: 3 Columns, All Content Visible -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                
+                <!-- Phase 1: Trust -->
+                <div class="group bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full">
+                    <div class="bg-gradient-to-br from-blue-50 to-white p-8 text-center border-b border-blue-100/50 relative">
+                        <div class="absolute top-4 right-4 px-3 py-1 bg-white/80 backdrop-blur text-blue-800 text-xs font-bold rounded-full border border-blue-100 shadow-sm">Phase 1</div>
+                        <div class="w-20 h-20 bg-white text-blue-600 rounded-2xl flex items-center justify-center mx-auto text-4xl mb-6 shadow-lg shadow-blue-100 transform group-hover:scale-110 transition-transform duration-300">🛡️</div>
+                        <h3 class="text-2xl font-bold text-stone-900" data-key="phase1_title">信任铺垫</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Key Action</h4>
+                            <p class="text-stone-800 font-medium text-base leading-relaxed" data-key="phase1_action">建立 Amazon/乐天销售页面 + ASCII / Robot Start 深度评测。</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Objective</h4>
+                            <p class="text-stone-600 text-sm leading-relaxed" data-key="phase1_goal">解决“这是什么牌子？”的疑虑。获得权威媒体背书，建立安全感。</p>
+                        </div>
+                        
+                        <!-- Case Study -->
+                        <div class="bg-stone-50 rounded-2xl p-6 border border-stone-100 mt-auto group-hover:bg-blue-50/30 transition-colors">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="text-lg">🏆</span>
+                                <h4 class="font-bold text-xs text-stone-900 uppercase tracking-wide">Case Study: EcoFlow</h4>
+                            </div>
+                            <p class="text-sm text-stone-600 italic mb-4" data-key="case1_desc">通过 ASCII 连续防灾专题报道。</p>
+                            <div class="text-xs bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
+                                <span class="font-bold text-blue-700 block mb-1.5">Brand Advantage:</span>
+                                <span class="text-stone-600 leading-relaxed" data-key="case1_adv">成功确立“防灾必备”的信任标签，打破中国电池品牌“不安全”的刻板印象。</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 2: Buzz -->
+                <div class="group bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full">
+                    <div class="bg-gradient-to-br from-red-50 to-white p-8 text-center border-b border-red-100/50 relative">
+                        <div class="absolute top-4 right-4 px-3 py-1 bg-white/80 backdrop-blur text-red-800 text-xs font-bold rounded-full border border-red-100 shadow-sm">Phase 2</div>
+                        <div class="w-20 h-20 bg-white text-red-600 rounded-2xl flex items-center justify-center mx-auto text-4xl mb-6 shadow-lg shadow-red-100 transform group-hover:scale-110 transition-transform duration-300">🔥</div>
+                        <h3 class="text-2xl font-bold text-stone-900" data-key="phase2_title">声量引爆</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Key Action</h4>
+                            <p class="text-stone-800 font-medium text-base leading-relaxed" data-key="phase2_action">新宿 3D 大屏 (Yoshikawa Int.) + SNS 话题联动。</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Objective</h4>
+                            <p class="text-stone-600 text-sm leading-relaxed" data-key="phase2_goal">利用巨大流量制造“大事件”，素材二次分发至 SNS 吸引早期尝鲜者。</p>
+                        </div>
+                        
+                        <!-- Case Study -->
+                        <div class="bg-stone-50 rounded-2xl p-6 border border-stone-100 mt-auto group-hover:bg-red-50/30 transition-colors">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="text-lg">🏆</span>
+                                <h4 class="font-bold text-xs text-stone-900 uppercase tracking-wide">Case Study: Genshin Impact</h4>
+                            </div>
+                            <p class="text-sm text-stone-600 italic mb-4" data-key="case2_desc">利用新宿3D猫屏进行角色互动。</p>
+                            <div class="text-xs bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
+                                <span class="font-bold text-red-700 block mb-1.5">Brand Advantage:</span>
+                                <span class="text-stone-600 leading-relaxed" data-key="case2_adv">Twitter 视频播放超 3000万 次，确立了“顶级大作”的市场地位，引发全网二创。</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 3: Conversion -->
+                <div class="group bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full">
+                    <div class="bg-gradient-to-br from-green-50 to-white p-8 text-center border-b border-green-100/50 relative">
+                        <div class="absolute top-4 right-4 px-3 py-1 bg-white/80 backdrop-blur text-green-800 text-xs font-bold rounded-full border border-green-100 shadow-sm">Phase 3</div>
+                        <div class="w-20 h-20 bg-white text-green-600 rounded-2xl flex items-center justify-center mx-auto text-4xl mb-6 shadow-lg shadow-green-100 transform group-hover:scale-110 transition-transform duration-300">💰</div>
+                        <h3 class="text-2xl font-bold text-stone-900" data-key="phase3_title">渠道收割</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Key Action</h4>
+                            <p class="text-stone-800 font-medium text-base leading-relaxed" data-key="phase3_action">携带媒体报道案例，敲开 Tsutaya 和量贩店的大门。</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-400">Objective</h4>
+                            <p class="text-stone-600 text-sm leading-relaxed" data-key="phase3_goal">进驻 Tsutaya 提升品牌格调，进驻 Yodobashi 铺开销量。</p>
+                        </div>
+                        
+                        <!-- Case Study -->
+                        <div class="bg-stone-50 rounded-2xl p-6 border border-stone-100 mt-auto group-hover:bg-green-50/30 transition-colors">
+                            <div class="flex items-center gap-2 mb-3">
+                                <span class="text-lg">🏆</span>
+                                <h4 class="font-bold text-xs text-stone-900 uppercase tracking-wide">Case Study: XGIMI / Anker</h4>
+                            </div>
+                            <p class="text-sm text-stone-600 italic mb-4" data-key="case3_desc">进驻 Tsutaya Electrics 核心展位。</p>
+                            <div class="text-xs bg-white p-4 rounded-xl border border-stone-200 shadow-sm">
+                                <span class="font-bold text-green-700 block mb-1.5">Brand Advantage:</span>
+                                <span class="text-stone-600 leading-relaxed" data-key="case3_adv">摆脱“廉价中国制造”标签，获得与 Sony/Epson 同台竞技的高端品牌溢价权。</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION: RESOURCES (NEW LAYOUT: VISIBLE GRID) -->
+        <section id="resources" class="view-section hidden fade-in space-y-12">
+            <div class="max-w-4xl mx-auto text-center space-y-4">
+                <h2 class="text-4xl font-bold text-stone-900" data-key="res_title">核心独家资源矩阵</h2>
+                <p class="text-lg text-stone-600 max-w-2xl mx-auto" data-key="res_intro">
+                    日本市场以“封闭”和“高标准”著称。以下是我们为您整合的三大核心资源板块。
+                </p>
+            </div>
+
+            <!-- Resource Grid: No Tabs, All Visible -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+                
+                <!-- Col 1: Media -->
+                <div class="flex flex-col bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    <div class="bg-amber-50/50 p-6 border-b border-amber-100/50 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">📰</div>
+                        <h3 class="text-xl font-bold text-stone-900" data-key="res_media_title">媒体资源 (Media)</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <!-- ASCII -->
+                        <div class="relative pl-6 border-l-2 border-amber-500">
+                            <h4 class="font-bold text-lg text-stone-900">1. ASCII (KADOKAWA)</h4>
+                            <p class="text-sm text-stone-600 mt-2 leading-relaxed" data-key="res_media_ascii">综合科技权威。适合消费电子，提供SEO霸屏级深度评测。</p>
+                        </div>
+                        <!-- Robot Start -->
+                        <div class="relative pl-6 border-l-2 border-stone-400">
+                            <h4 class="font-bold text-lg text-stone-900">2. Robot Start</h4>
+                            <p class="text-sm text-stone-600 mt-2 leading-relaxed" data-key="res_media_robot">日本最大机器人垂直媒体。AI、硬核科技首选。</p>
+                        </div>
+                        
+                        <!-- Interactive Checklist Mini -->
+                        <div class="bg-stone-50 p-6 rounded-2xl border border-stone-100 mt-4">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-4" data-key="res_check_title">合作资格自测</h4>
+                            <div class="space-y-3">
+                                <label class="flex items-center space-x-3 text-sm text-stone-700 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
+                                    <input type="checkbox" id="check-fun" onchange="checkReadiness()" class="w-4 h-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500">
+                                    <span data-key="res_check_1">具备趣味性/技术创新</span>
+                                </label>
+                                <label class="flex items-center space-x-3 text-sm text-stone-700 cursor-pointer hover:bg-white p-2 rounded-lg transition-colors">
+                                    <input type="checkbox" id="check-channel" onchange="checkReadiness()" class="w-4 h-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500">
+                                    <span class="font-semibold" data-key="res_check_2">已有日本购买渠道</span>
+                                </label>
+                            </div>
+                            <div id="readiness-result" class="mt-4 text-xs font-medium text-center p-3 bg-white rounded-xl border border-stone-200 shadow-sm transition-all" data-key="res_check_result">请勾选</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Col 2: KOL/Influencer (NEW) -->
+                <div class="flex flex-col bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    <div class="bg-pink-50/50 p-6 border-b border-pink-100/50 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-pink-100 text-pink-700 flex items-center justify-center text-2xl">📱</div>
+                        <h3 class="text-xl font-bold text-stone-900" data-key="res_kol_title">网红营销 (KOL/KOC)</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <!-- YouTuber -->
+                        <div class="relative pl-6 border-l-2 border-red-500">
+                            <h4 class="font-bold text-lg text-stone-900">1. YouTuber (Review)</h4>
+                            <p class="text-sm text-stone-600 mt-2 leading-relaxed" data-key="res_kol_yt">头部 YouTuber 深度开箱 (Gadget/Life)。</p>
+                        </div>
+                        <!-- TikTok -->
+                        <div class="relative pl-6 border-l-2 border-stone-800">
+                            <h4 class="font-bold text-lg text-stone-900">2. TikTok / Shorts</h4>
+                            <p class="text-sm text-stone-600 mt-2 leading-relaxed" data-key="res_kol_tt">TikTok/Shorts 病毒式传播。</p>
+                        </div>
+                        <!-- KOC -->
+                        <div class="relative pl-6 border-l-2 border-blue-400">
+                            <h4 class="font-bold text-lg text-stone-900">3. KOC (Twitter/IG)</h4>
+                            <p class="text-sm text-stone-600 mt-2 leading-relaxed" data-key="res_kol_koc">Twitter/IG 素人真实口碑铺量。</p>
+                        </div>
+                        
+                        <div class="bg-pink-50/30 p-4 rounded-2xl border border-pink-100/50 mt-auto">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-xs font-bold uppercase text-pink-800">Platform Mix</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <span class="px-2 py-1 bg-white rounded border border-stone-200 text-xs font-medium text-stone-600">YouTube</span>
+                                <span class="px-2 py-1 bg-white rounded border border-stone-200 text-xs font-medium text-stone-600">Twitter (X)</span>
+                                <span class="px-2 py-1 bg-white rounded border border-stone-200 text-xs font-medium text-stone-600">Instagram</span>
+                                <span class="px-2 py-1 bg-white rounded border border-stone-200 text-xs font-medium text-stone-600">TikTok</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Col 3: OOH -->
+                <div class="flex flex-col bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    <div class="bg-stone-50/80 p-6 border-b border-stone-200/50 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-stone-200 text-stone-700 flex items-center justify-center text-2xl">📢</div>
+                        <h3 class="text-xl font-bold text-stone-900" data-key="res_ooh_title">户外广告 (OOH)</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <div class="space-y-4">
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100 hover:border-stone-200 transition-colors">
+                                <h4 class="font-bold text-stone-900 mb-1">新宿东口 3D 巨幕</h4>
+                                <p class="text-xs text-stone-500 leading-relaxed" data-key="res_ooh_3d">世界最繁忙车站，裸眼3D效果，SNS话题引爆点。</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100 hover:border-stone-200 transition-colors">
+                                <h4 class="font-bold text-stone-900 mb-1">涩谷/秋叶原 核心屏</h4>
+                                <p class="text-xs text-stone-500 leading-relaxed" data-key="res_ooh_trad">精准人群定向。由 Yoshikawa International 独家支持。</p>
+                            </div>
+                        </div>
+                        <!-- Chart Mini -->
+                        <div class="h-48 relative w-full mt-4">
+                            <canvas id="oohChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Col 4: Channel -->
+                <div class="flex flex-col bg-white rounded-3xl shadow-sm border border-stone-200 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    <div class="bg-blue-50/50 p-6 border-b border-blue-100/50 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl">🛍️</div>
+                        <h3 class="text-xl font-bold text-stone-900" data-key="res_retail_title">线下渠道 (Retail)</h3>
+                    </div>
+                    <div class="p-8 flex-1 space-y-8">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100 text-center hover:bg-white hover:shadow-sm transition-all">
+                                <div class="font-black text-lg text-stone-800 mb-1">Yodobashi</div>
+                                <div class="text-[10px] font-bold uppercase tracking-wide text-stone-400" data-key="res_retail_vol">走量之王</div>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-2xl border border-stone-100 text-center hover:bg-white hover:shadow-sm transition-all">
+                                <div class="font-black text-lg text-stone-800 mb-1">Tsutaya</div>
+                                <div class="text-[10px] font-bold uppercase tracking-wide text-stone-400" data-key="res_retail_brand">品牌调性</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50/30 p-6 rounded-2xl border border-blue-100/50">
+                            <h4 class="font-bold text-xs text-blue-900 mb-4 uppercase tracking-wider" data-key="res_service_title">落地服务</h4>
+                            <ul class="text-sm text-stone-700 space-y-3">
+                                <li class="flex items-center gap-3">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                    <span data-key="res_service_1">买手对接 (Buyer Intro)</span>
+                                </li>
+                                <li class="flex items-center gap-3">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                    <span data-key="res_service_2">入驻协助 (Entry Support)</span>
+                                </li>
+                                <li class="flex items-center gap-3">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                    <span data-key="res_service_3">陈列优化 (Display)</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION: ANALYSIS -->
+        <section id="analysis" class="view-section hidden fade-in space-y-12">
+            <div class="max-w-4xl mx-auto text-center space-y-4">
+                <h2 class="text-4xl font-bold text-stone-900" data-key="analysis_title">品类机会分析</h2>
+                <p class="text-lg text-stone-600 max-w-2xl mx-auto" data-key="analysis_intro">
+                    基于媒体属性与渠道偏好，分析五大品类的日本市场潜力。
+                </p>
+            </div>
+            <div class="bg-white p-8 rounded-3xl shadow-sm border border-stone-200 flex items-center justify-center max-w-4xl mx-auto hover:shadow-xl transition-all duration-300">
+                <div class="chart-container h-[450px]">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-16 mt-20 border-t border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-8">
+            <div>
+                <p class="mb-6 text-xl font-bold text-white tracking-tight" data-key="footer_title">日本市场全链路营销解决方案</p>
+                <div class="w-16 h-1 bg-amber-600 mx-auto rounded-full"></div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-8 text-sm font-medium text-stone-500">
+                <span class="hover:text-white transition-colors cursor-default">ASCII (KADOKAWA)</span>
+                <span class="hover:text-white transition-colors cursor-default">Robot Start</span>
+                <span class="hover:text-white transition-colors cursor-default">Tsutaya Electrics</span>
+                <a href="#" class="text-amber-600 hover:text-amber-500 transition-colors">Yoshikawa International</a>
+            </div>
+            <div class="text-xs text-stone-600 pt-8 border-t border-stone-800">
+                &copy; 2025 Yoshikawa Market Kit. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // --- Translations ---
+        const i18n = {
+            zh: {
+                nav_home: "总览", nav_strategy: "黄金三角策略", nav_resources: "核心资源矩阵", nav_analysis: "品类分析",
+                hero_title: "日本市场<span class='text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-amber-800'>全链路营销</span>推广方案",
+                hero_subtitle: "主理人：吉川真人 (Makoto Yoshikawa) | 全案执行：吉川团队<br>从顶级媒体背书到核心商圈流量，再到线下渠道落地。<br>为中国科技产品打造“信任 + 流量 + 销量”的一站式解决方案。",
+                hero_cta: "探索黄金三角模型",
+                card1_title: "权威媒体矩阵", card1_desc: "现代商业 (Gendai) + ASCII 深度专栏，覆盖主流商业与硬核科技圈层。",
+                card2_title: "声量引爆", card2_desc: "吉川真人推特首发 + 新宿3D巨幕 + 百大 KOL 集中种草。",
+                card3_title: "渠道收割", card3_desc: "直通友都八喜 (量贩) + Tsutaya (生活方式)，双轨并进。",
+                strategy_title: "整合营销策略：黄金三角模型",
+                strategy_intro: "单一的广告投放或发稿无法穿透封闭的日本市场。我们通过整合“吉川真人 IP”与三大核心资源，构建了一套标准的“爆品打造路径”。",
+                phase1_title: "信任铺垫", phase1_action: "建立 Amazon/乐天销售页面 + 现代商业 (Gendai) / ASCII 深度专栏。", phase1_goal: "解决“这是什么牌子？”的疑虑。获得主流媒体与行业专家背书，建立安全感。",
+                phase2_title: "声量引爆", phase2_action: "吉川真人 (X: @mako_63) 首发 + 新宿 3D 大屏 + YouTuber 矩阵。", phase2_goal: "利用 IP 影响力与巨大流量制造“大事件”，素材二次分发至 SNS 吸引早期尝鲜者。",
+                phase3_title: "渠道收割", phase3_action: "携带媒体报道与吉川背书案例，敲开 Tsutaya 和量贩店的大门。", phase3_goal: "进驻 Tsutaya 提升品牌格调，进驻 Yodobashi 铺开销量。",
+                case1_desc: "通过 ASCII 连续防灾专题报道。", case1_adv: "成功确立“防灾必备”的信任标签，打破中国电池品牌“不安全”的刻板印象。",
+                case2_desc: "利用新宿3D猫屏进行角色互动。", case2_adv: "Twitter 视频播放超 3000万 次，确立了“顶级大作”的市场地位，引发全网二创。",
+                case3_desc: "进驻 Tsutaya Electrics 核心展位。", case3_adv: "摆脱“廉价中国制造”标签，获得与 Sony/Epson 同台竞技的高端品牌溢价权。",
+                res_title: "核心独家资源矩阵",
+                res_intro: "日本市场以“封闭”和“高标准”著称。以下是我们为您整合的四大核心资源板块。",
+                res_media_title: "媒体资源", res_media_ascii: "现代商业 (Gendai) / ASCII。主流商业与科技权威双重背书。",
+                res_media_robot: "China Biz Trend (Newsletter)。直达 5000+ VC 与企业高管邮箱。",
+                res_check_title: "合作资格自测", res_check_1: "具备趣味性/技术创新", res_check_2: "已有日本购买渠道", res_check_result: "请勾选",
+                res_kol_title: "网红营销 (KOL/KOC)", res_kol_yt: "吉川真人 (39k+ X粉丝) 领衔发声。", res_kol_tt: "头部 YouTuber 深度开箱 + TikTok 病毒式传播。", res_kol_koc: "Twitter/IG 素人真实口碑铺量。",
+                res_ooh_title: "户外广告", res_ooh_3d: "世界最繁忙车站，裸眼3D效果，SNS话题引爆点。",
+                res_ooh_trad: "精准人群定向。由 Yoshikawa International 独家支持。",
+                res_retail_title: "线下渠道", res_retail_vol: "走量之王", res_retail_brand: "品牌调性",
+                res_service_title: "落地服务", res_service_1: "买手对接", res_service_2: "入驻协助", res_service_3: "陈列优化",
+                analysis_title: "品类机会分析", analysis_intro: "基于媒体属性与渠道偏好，分析五大品类的日本市场潜力。",
+                footer_title: "日本市场全链路营销解决方案 (吉川团队出品)"
+            },
+            ja: {
+                nav_home: "概要", nav_strategy: "黄金の三角形戦略", nav_resources: "コアリソース", nav_analysis: "カテゴリ分析",
+                hero_title: "日本市場<span class='text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-amber-800'>フルファネル</span>マーケティング",
+                hero_subtitle: "主宰：吉川真人 | 運営：吉川チーム<br>トップメディアの信頼獲得から、都心部でのトラフィック、そして小売チャネルへの着地まで。<br>中国テック製品のための「信頼＋話題＋売上」ワンストップソリューション。",
+                hero_cta: "戦略モデルを見る",
+                card1_title: "権威メディア", card1_desc: "現代ビジネス + ASCII 連載。ビジネス層とテック層を網羅。",
+                card2_title: "話題拡散 (Buzz)", card2_desc: "吉川真人X投稿 + 新宿3Dビジョン + KOL一斉投稿。",
+                card3_title: "販路拡大", card3_desc: "ヨドバシカメラ (量販) + 蔦屋家電 (ライフスタイル) のダブルトラック。",
+                strategy_title: "統合マーケティング戦略：黄金の三角形",
+                strategy_intro: "単発の広告やプレスリリースでは日本の閉鎖的な市場を突破できません。「吉川真人IP」と3つのコアリソースを統合し、ヒット製品を生み出す標準パスを構築します。",
+                phase1_title: "信頼構築", phase1_action: "Amazon/楽天ページ作成 + 現代ビジネス / ASCII 詳細レビュー。", phase1_goal: "「このブランドは何？」という疑念を払拭。主流メディアと専門家の承認を得る。",
+                phase2_title: "話題化", phase2_action: "吉川真人 (X: @mako_63) 起点 + 新宿3Dビジョン + YouTuber施策。", phase2_goal: "IPの影響力と新宿の巨大トラフィックで「イベント感」を演出し、SNSでアーリーアダプターを惹きつける。",
+                phase3_title: "販路獲得", phase3_action: "メディア掲載と吉川氏の推奨実績を持って、蔦屋家電や量販店へ。", phase3_goal: "蔦屋でブランド力を上げ、ヨドバシで販売量を確保。",
+                case1_desc: "ASCIIでの防災特集連続掲載。", case1_adv: "「防災に必須」という信頼ラベルを確立し、中国製バッテリーの「不安」イメージを払拭。",
+                case2_desc: "新宿3D猫ビジョンでのキャラクター活用。", case2_adv: "Twitter動画再生3000万回超。「トップクラスの大作」という地位を確立し、二次創作を誘発。",
+                case3_desc: "蔦屋家電の核心エリアでの展示。", case3_adv: "「安価な中国製」のレッテルを剥がし、SonyやEpsonと競合できるブランドプレミアムを獲得。",
+                res_title: "コア・独自リソースマトリックス",
+                res_intro: "「閉鎖的」かつ「高基準」な日本市場。以下は、競争優位性を築くための4つの統合リソースです。",
+                res_media_title: "メディア", res_media_ascii: "現代ビジネス / ASCII。ビジネスとテックの権威による二重の裏付け。",
+                res_media_robot: "China Biz Trend (Newsletter)。5000人以上のVC・経営層へ直達。",
+                res_check_title: "適格性チェック", res_check_1: "面白さ/技術革新がある", res_check_2: "日本に購入チャネルがある", res_check_result: "チェックしてください",
+                res_kol_title: "インフルエンサー (KOL)", res_kol_yt: "吉川真人 (39k+ Xフォロワー) がリード。", res_kol_tt: "トップYouTuberレビュー + TikTokバイラル。", res_kol_koc: "Twitter/IG 一般ユーザーの口コミ。",
+                res_ooh_title: "屋外広告 (OOH)", res_ooh_3d: "世界一の乗降客数。裸眼3DでSNS拡散を狙う。",
+                res_ooh_trad: "ターゲット層への露出。Yoshikawa Internationalが独占サポート。",
+                res_retail_title: "小売チャネル", res_retail_vol: "販売量の王道", res_retail_brand: "ブランド価値",
+                res_service_title: "導入サービス", res_service_1: "バイヤー紹介", res_service_2: "店舗導入支援", res_service_3: "展示最適化",
+                analysis_title: "カテゴリ機会分析", analysis_intro: "メディア特性とチャネル嗜好に基づき、5大カテゴリのポテンシャルを分析。",
+                footer_title: "日本市場フルファネル・マーケティング (吉川チーム運営)"
+            },
+            en: {
+                nav_home: "Overview", nav_strategy: "Golden Triangle", nav_resources: "Core Resources", nav_analysis: "Analysis",
+                hero_title: "Japan Market <span class='text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-amber-800'>Full-Funnel</span> Strategy",
+                hero_subtitle: "Principal: Makoto Yoshikawa | Operation: Yoshikawa Team<br>From top-tier media endorsement to prime OOH traffic and retail landing.<br>A one-stop solution building 'Trust + Buzz + Sales' for tech products.",
+                hero_cta: "Explore Strategy",
+                card1_title: "Media Matrix", card1_desc: "Gendai Business + ASCII Columns. Covering mainstream biz & hardcore tech.",
+                card2_title: "Buzz Creation", card2_desc: "Yoshikawa's X Launch + Shinjuku 3D Vision + Top KOLs.",
+                card3_title: "Retail Harvest", card3_desc: "Yodobashi (Volume) + Tsutaya (Lifestyle). Dual track entry.",
+                strategy_title: "Integrated Strategy: The Golden Triangle",
+                strategy_intro: "Isolated ads or PR cannot penetrate the closed Japan market. We integrate 'Yoshikawa IP' with three core resources to build a standard path for hit products.",
+                phase1_title: "Trust Building", phase1_action: "Build Amazon/Rakuten Page + Gendai Business / ASCII Deep Reviews.", phase1_goal: "Resolve 'What is this brand?' doubts. Gain mainstream media & expert endorsement.",
+                phase2_title: "Buzz Creation", phase2_action: "Yoshikawa (X: @mako_63) Launch + Shinjuku 3D Vision + YouTuber Matrix.", phase2_goal: "Create an 'Event' feel with IP influence & massive traffic, secondary distribution on SNS.",
+                phase3_title: "Retail Conversion", phase3_action: "Approach Tsutaya/Retailers with Media Kit & Yoshikawa's endorsement.", phase3_goal: "Tsutaya for branding, Yodobashi for volume.",
+                case1_desc: "Continuous disaster prevention features in ASCII.", case1_adv: "Established 'Essential for Disaster Prep' trust, breaking the 'unsafe' stereotype of Chinese batteries.",
+                case2_desc: "Character interaction via Shinjuku 3D Cat.", case2_adv: "Over 30M Twitter views. Established 'Top-Tier Game' status instantly, sparking UGC.",
+                case3_desc: "Exhibition in Tsutaya Electrics core area.", case3_adv: "Shed 'Cheap Chinese' label, gaining brand premium to compete with Sony/Epson.",
+                res_title: "Exclusive Resource Matrix",
+                res_intro: "The Japanese market is known for high standards. Here are the four core resource blocks we integrate for you.",
+                res_media_title: "Media", res_media_ascii: "Gendai Business / ASCII. Dual endorsement from Biz & Tech authorities.",
+                res_media_robot: "China Biz Trend (Newsletter). Direct access to 5000+ VCs & Execs.",
+                res_check_title: "Eligibility Check", res_check_1: "Fun/Innovative", res_check_2: "Has Purchase Channel", res_check_result: "Please Check",
+                res_kol_title: "Influencer (KOL)", res_kol_yt: "Led by Makoto Yoshikawa (39k+ X Fans).", res_kol_tt: "Top YouTuber Reviews + TikTok Viral.", res_kol_koc: "Twitter/IG Authentic KOC Reviews.",
+                res_ooh_title: "OOH Ads", res_ooh_3d: "World's busiest station. 3D effect for viral SNS reach.",
+                res_ooh_trad: "Targeted exposure. Supported by Yoshikawa International.",
+                res_retail_title: "Retail", res_retail_vol: "Volume King", res_retail_brand: "Brand Value",
+                res_service_title: "Landing Services", res_service_1: "Buyer Intro", res_service_2: "Entry Support", res_service_3: "Display Optimization",
+                analysis_title: "Category Analysis", analysis_intro: "Analyzing market potential based on media fit and channel preference.",
+                footer_title: "Japan Market Full-Funnel Solution (Yoshikawa Team)"
+            },
+            ar: {
+                nav_home: "نظرة عامة", nav_strategy: "المثلث الذهبي", nav_resources: "الموارد الأساسية", nav_analysis: "تحليل الفئات",
+                hero_title: "استراتيجية السوق الياباني <span class='text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-amber-800'>الشاملة</span>",
+                hero_subtitle: "المدير: ماكوتو يوشيكاوا | التنفيذ: فريق يوشيكاوا<br>من دعم وسائل الإعلام الرائدة إلى حركة المرور الرئيسية في OOH والبيع بالتجزئة.<br>حل شامل لبناء 'الثقة + الضجة + المبيعات' للمنتجات التقنية.",
+                hero_cta: "استكشف الاستراتيجية",
+                card1_title: "مصفوفة الإعلام", card1_desc: "Gendai Business + ASCII. تغطية الأعمال الرئيسية والتكنولوجيا المتخصصة.",
+                card2_title: "إثارة الضجة", card2_desc: "إطلاق يوشيكاوا على X + رؤية شينجوكو ثلاثية الأبعاد + KOLs.",
+                card3_title: "حصاد التجزئة", card3_desc: "يودوباشي (الحجم) + تسوتايا (نمط الحياة). دخول مزدوج المسار.",
+                strategy_title: "الاستراتيجية المتكاملة: المثلث الذهبي",
+                strategy_intro: "الإعلانات المعزولة أو العلاقات العامة لا يمكنها اختراق السوق الياباني المغلق. نحن ندمج 'IP يوشيكاوا' مع ثلاثة موارد أساسية لبناء مسار قياسي للمنتجات الناجحة.",
+                phase1_title: "بناء الثقة", phase1_action: "إنشاء صفحة Amazon/Rakuten + مراجعات Gendai Business / ASCII.", phase1_goal: "حل شكوك 'ما هي هذه العلامة التجارية؟'. الحصول على تأييد وسائل الإعلام الرئيسية والخبراء.",
+                phase2_title: "إثارة الضجة", phase2_action: "إطلاق يوشيكاوا (X: @mako_63) + رؤية شينجوكو ثلاثية الأبعاد + مصفوفة YouTuber.", phase2_goal: "خلق شعور 'بالحدث' مع تأثير IP وحركة المرور الضخمة، والتوزيع الثانوي على SNS.",
+                phase3_title: "تحويل التجزئة", phase3_action: "الاقتراب من تسوتايا/تجار التجزئة مع مجموعة الوسائط وتأييد يوشيكاوا.", phase3_goal: "تسوتايا للعلامة التجارية، يودوباشي للحجم.",
+                case1_desc: "ميزات الوقاية من الكوارث المستمرة في ASCII.", case1_adv: "ترسيخ ثقة 'ضروري للاستعداد للكوارث'، وكسر الصورة النمطية 'غير الآمنة' للبطاريات الصينية.",
+                case2_desc: "تفاعل الشخصية عبر قطة شينجوكو ثلاثية الأبعاد.", case2_adv: "أكثر من 30 مليون مشاهدة على Twitter. ترسيخ مكانة 'لعبة من الدرجة الأولى' فوراً.",
+                case3_desc: "المعارض في المنطقة الأساسية لـ Tsutaya Electrics.", case3_adv: "التخلص من علامة 'صيني رخيص'، واكتساب علاوة العلامة التجارية للمنافسة مع Sony/Epson.",
+                res_title: "مصفوفة الموارد الحصرية",
+                res_intro: "السوق الياباني معروف بمعاييره العالية. إليك كتل الموارد الأربع الأساسية التي ندمجها لك.",
+                res_media_title: "الإعلام", res_media_ascii: "Gendai Business / ASCII. تأييد مزدوج من سلطات الأعمال والتكنولوجيا.",
+                res_media_robot: "China Biz Trend (Newsletter). وصول مباشر إلى 5000+ من أصحاب رؤوس الأموال والمديرين التنفيذيين.",
+                res_check_title: "فحص الأهلية", res_check_1: "ممتع/مبتكر", res_check_2: "لديه قناة شراء", res_check_result: "يرجى التحقق",
+                res_kol_title: "المؤثرون (KOL)", res_kol_yt: "بقيادة ماكوتو يوشيكاوا (39k+ متابع على X).", res_kol_tt: "مراجعات كبار مستخدمي YouTube + انتشار فيروسي عبر TikTok.", res_kol_koc: "مراجعات حقيقية من المستخدمين على Twitter/IG.",
+                res_ooh_title: "إعلانات خارجية", res_ooh_3d: "أكثر المحطات ازدحامًا في العالم. تأثير ثلاثي الأبعاد للوصول الفيروسي.",
+                res_ooh_trad: "تعرض مستهدف. بدعم من Yoshikawa International.",
+                res_retail_title: "التجزئة", res_retail_vol: "ملك الحجم", res_retail_brand: "قيمة العلامة التجارية",
+                res_service_title: "خدمات الهبوط", res_service_1: "تقديم المشترين", res_service_2: "دعم الدخول", res_service_3: "تحسين العرض",
+                analysis_title: "تحليل الفئات", analysis_intro: "تحليل إمكانات السوق بناءً على ملاءمة الوسائط وتفضيل القناة.",
+                footer_title: "حل تسويق شامل للسوق الياباني (فريق يوشيكاوا)"
+            }
+        };
+
+        // --- State ---
+        let currentLang = 'zh';
+
+        // --- Functions ---
+        function navigateTo(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            const btn = document.querySelector(`button[onclick="navigateTo('${viewId}')"]`);
+            if(btn) btn.classList.add('active');
+
+            // Specific Chart Updates
+            if (viewId === 'resources' && window.oohChartInstance) window.oohChartInstance.update();
+            if (viewId === 'analysis' && window.categoryChartInstance) window.categoryChartInstance.update();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            const t = i18n[lang];
+            
+            // Toggle RTL
+            if (lang === 'ar') {
+                document.documentElement.dir = "rtl";
+                document.body.style.fontFamily = "'Tahoma', sans-serif";
+            } else {
+                document.documentElement.dir = "ltr";
+                document.body.style.fontFamily = "";
+            }
+
+            // Update Text Content
+            document.querySelectorAll('[data-key]').forEach(el => {
+                const key = el.getAttribute('data-key');
+                if (t[key]) el.innerHTML = t[key];
+            });
+        }
+
+        function checkReadiness() {
+            const fun = document.getElementById('check-fun').checked;
+            const channel = document.getElementById('check-channel').checked;
+            const resultBox = document.getElementById('readiness-result');
+            const msgs = {
+                zh: { ok: "✅ 条件符合！", warn: "⚠️ 需挖掘话题点", err: "⛔ 缺销售渠道" },
+                ja: { ok: "✅ 適合！", warn: "⚠️ 話題性が必要", err: "⛔ チャネル不足" },
+                en: { ok: "✅ Ready!", warn: "⚠️ Needs Hook", err: "⛔ No Channel" },
+                ar: { ok: "✅ جاهز!", warn: "⚠️ يحتاج لخطاف", err: "⛔ لا توجد قناة" }
+            };
+            
+            const m = msgs[currentLang];
+
+            if (fun && channel) {
+                resultBox.className = "mt-2 p-2 bg-green-100 text-green-800 rounded text-xs font-bold text-center";
+                resultBox.innerHTML = m.ok;
+            } else if (channel) {
+                resultBox.className = "mt-2 p-2 bg-yellow-50 text-yellow-800 rounded text-xs text-center";
+                resultBox.innerHTML = m.warn;
+            } else if (fun) {
+                resultBox.className = "mt-2 p-2 bg-red-50 text-red-800 rounded text-xs text-center";
+                resultBox.innerHTML = m.err;
+            } else {
+                resultBox.className = "mt-2 p-2 bg-stone-100 rounded text-xs text-stone-500 text-center";
+                resultBox.innerHTML = "---";
+            }
+        }
+
+        // --- Charts Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. OOH Chart
+            const ctxOOH = document.getElementById('oohChart').getContext('2d');
+            window.oohChartInstance = new Chart(ctxOOH, {
+                type: 'bar',
+                data: {
+                    labels: ['Shinjuku 3D', 'Subway Ads', 'Street Screen'],
+                    datasets: [{
+                        label: 'Traffic',
+                        data: [90, 60, 40],
+                        backgroundColor: '#d97706',
+                        yAxisID: 'y',
+                    }, {
+                        label: 'Viral',
+                        data: [95, 20, 30],
+                        backgroundColor: '#57534e',
+                        yAxisID: 'y1',
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        y: { type: 'linear', display: false, position: 'left' },
+                        y1: { type: 'linear', display: false, position: 'right' },
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 2. Category Chart
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            window.categoryChartInstance = new Chart(ctxCat, {
+                type: 'radar',
+                data: {
+                    labels: ['AI/Tech', 'Power', 'Gadget', 'Lifestyle', 'Mobility'],
+                    datasets: [{
+                        label: 'Media Fit',
+                        data: [95, 80, 90, 85, 75],
+                        fill: true,
+                        backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                        borderColor: 'rgba(217, 119, 6, 1)',
+                        pointBackgroundColor: 'rgba(217, 119, 6, 1)',
+                    }, {
+                        label: 'Retail Fit',
+                        data: [70, 95, 75, 95, 60],
+                        fill: true,
+                        backgroundColor: 'rgba(87, 83, 78, 0.2)',
+                        borderColor: 'rgba(87, 83, 78, 1)',
+                        pointBackgroundColor: 'rgba(87, 83, 78, 1)',
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e7e5e4' },
+                            grid: { color: '#e7e5e4' },
+                            pointLabels: { font: { size: 12 }, color: '#44403c' },
+                            suggestedMin: 50, suggestedMax: 100
+                        }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
